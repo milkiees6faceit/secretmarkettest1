@@ -1,0 +1,117 @@
+﻿const {
+  categories,
+  quickLinks,
+  subcategories,
+  categoryPages,
+  products,
+  sellers,
+  demoOrders,
+  demoPayments,
+  demoTickets,
+  demoDisputes,
+  demoWithdrawals,
+  moderationQueue,
+  dataModels,
+  apiEndpoints,
+  infoPages,
+  routeLinks,
+  accountLinks,
+  sellerLinks,
+  adminLinks,
+} = window.SECMARKET_DATA;
+const api = window.SECMARKET_API;
+const models = window.SECMARKET_MODELS;
+const routes = window.SECMARKET_ROUTES;
+const routeHelpers = window.SECMARKET_ROUTE_HELPERS;
+const validationRules = window.SECMARKET_VALIDATION_RULES;
+const sessionApi = window.SECMARKET_SESSION;
+const app = document.querySelector("#app");
+
+function header() {
+  const session = sessionApi.currentSession();
+  return `
+    <header class="topbar">
+      <a class="brand" href="/" data-link><img class="brand-logo" src="${assetPath("assets/secret-market-logo.png")}" alt="Secret Market" /><span>Secret Market</span></a>
+      <form class="searchbar" data-search-form><span>⌕</span><input name="query" value="${state.query}" placeholder="Поиск товаров..." /><button class="icon-btn search-submit" title="Искать" aria-label="Искать">⌕</button></form>
+      <nav class="nav">
+        ${[
+          ["/catalog", "Каталог"],
+          ["/seller/products/create", "Продать"],
+          ["/orders/12345", "Заказы"],
+          ["/chats", "Чаты"],
+        ].map(([href, label]) => `<a href="${href}" data-link class="${activeClass(href)}">${label}</a>`).join("")}
+        <a href="/support" data-link>Поддержка</a>
+        <a class="login-link ${activeClass("/auth")}" href="/auth" data-link>${session.role === "guest" ? "Войти" : session.user?.name || sessionApi.roleLabel(session.role)}</a>
+        <a class="btn primary nav-register" href="/auth" data-link>Регистрация</a>
+      </nav>
+    </header>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить тему" aria-pressed="${state.theme === "light"}">
+      <span class="theme-icon moon"><img src="${assetPath("assets/theme-moon.png")}" alt="" /></span>
+      <span class="theme-icon sun"><img src="${assetPath("assets/theme-sun.png")}" alt="" /></span>
+      <span class="theme-knob">${state.theme === "light" ? `<img src="${assetPath("assets/theme-sun.png")}" alt="" />` : `<img src="${assetPath("assets/theme-moon.png")}" alt="" />`}</span>
+    </button>
+    <nav class="mobile-tabbar">
+      ${[
+        ["/", "⌂", "Главная"],
+        ["/catalog", "⌕", "Каталог"],
+        ["/orders/12345", "#", "Заказы"],
+        ["/chats", "✉", "Чаты"],
+        ["/account", "◉", "Профиль"],
+      ].map(([href, icon, label]) => `<a href="${href}" data-link class="${activeClass(href)}"><span>${icon}</span>${label}</a>`).join("")}
+    </nav>`;
+}
+
+function footer() {
+  return `
+    <footer class="footer">
+      <div class="footer-grid">
+        <div><a class="brand footer-brand" href="/" data-link><img class="brand-logo" src="${assetPath("assets/secret-market-logo.png")}" alt="Secret Market" /><span>Secret Market</span></a><p>Тёмный маркетплейс цифровых товаров с оплатой в USDT, escrow-логикой и ручной модерацией спорных заказов.</p></div>
+        ${[
+          ["Покупателям", ["/buyer-rules", "/refund-policy", "/crypto-payment-guide"]],
+          ["Продавцам", ["/seller-rules", "/fees", "/seller/withdraw"]],
+          ["Поддержка", ["/support", "/support/ticket", "/faq", "/contacts"]],
+          ["Мы в сети", ["/status-map", "/privacy", "/terms", "/backend-structure", "/launch-readiness"]],
+        ].map(([title, links]) => `<div><h3>${title}</h3>${links.map((href) => `<a href="${href}" data-link>${infoPages[href]?.[0] || href}</a>`).join("")}</div>`).join("")}
+      </div>
+    </footer>`;
+}
+
+function page(title, body, eyebrow = "Secret Market") {
+  return `${header()}<main class="main"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1>${body}${footer()}</main>${toast()}`;
+}
+
+function toast() {
+  return state.toast ? `<div class="toast">${state.toast}</div>` : "";
+}
+
+function auth() {
+  return page("Регистрация и вход", `<div class="two-col">
+    <section class="panel">
+      <h2>Войти</h2>
+      <div class="form-grid">${field("Email", "input", "buyer@example.com")}${field("Пароль", "input", "password")}${field("2FA код", "input", "000000")}</div>
+      <div class="form-actions section"><button class="btn primary" data-login-role="buyer">Войти как покупатель</button><button class="btn" data-login-role="seller">Войти как продавец</button><button class="btn warn" data-login-role="admin">Войти как админ</button><button class="btn danger" data-logout>Выйти</button></div>
+    </section>
+    <aside class="panel">
+      <h2>Создать аккаунт</h2>
+      <form data-register-form>
+        <div class="form-grid">
+          <label class="field"><span>Никнейм</span><input name="name" value="Artem" /></label>
+          <label class="field"><span>Email</span><input name="email" type="email" value="new@example.com" /></label>
+          <label class="field"><span>Пароль</span><input name="password" type="password" value="password123" /></label>
+          <label class="field"><span>Telegram</span><input name="telegram" value="@username" /></label>
+          <label class="field"><span>Роль</span><select name="role"><option value="buyer">Покупатель</option><option value="seller">Продавец</option></select></label>
+        </div>
+        <p class="muted section">Пароль отправляется только в API по HTTPS, сразу хешируется и не передается в Telegram.</p>
+        <button class="btn primary section" type="submit">Зарегистрироваться</button>
+      </form>
+    </aside>
+  </div>`, "Auth");
+}
+
+startRouter();
+syncLiveData({ silent: true });
+
+
+
+
+
